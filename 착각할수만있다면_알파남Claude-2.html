@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>착각 할 수만 있다면… feat. 최고의 행복 — 알파남 Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Noto+Serif+KR:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1B2340;       /* 밤하늘 남색 */
+  --night-deep:#131A32;
+  --gold:#C9A44C;        /* 천문도 금색 */
+  --gold-soft:#E3C982;
+  --paper:#FAF5EA;       /* 종이 크림 */
+  --paper-dim:#F1EAD9;
+  --ink:#2B2B33;
+  --ink-soft:#5A5A66;
+  --rose:#B8574E;        /* 반품(해로운 착각) 포인트 */
+  --serif:'Gowun Batang','Noto Serif KR',serif;
+  --serif-b:'Noto Serif KR',serif;
+  --sans:'IBM Plex Sans KR',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:radial-gradient(1200px 800px at 50% -10%, #26305A 0%, var(--night) 45%, var(--night-deep) 100%);
+  font-family:var(--serif);
+  color:var(--ink);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+/* 배경 별 */
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars span{position:absolute;width:2px;height:2px;border-radius:50%;background:#EADFC2;opacity:.5;animation:tw 4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.18}50%{opacity:.7}}
+
+/* ── 상단바 ── */
+header{
+  z-index:5;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;color:var(--gold-soft);font-family:var(--sans);
+  font-size:12px;letter-spacing:.14em;flex:0 0 auto;
+}
+header .brand{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .brand b{font-weight:600;color:#F3E7C8}
+header button{
+  background:none;border:1px solid rgba(201,164,76,.5);color:var(--gold-soft);
+  font-family:var(--sans);font-size:11px;letter-spacing:.18em;padding:6px 12px;border-radius:99px;cursor:pointer;
+}
+header button:hover,header button:focus-visible{background:rgba(201,164,76,.15);outline:none}
+
+/* ── 책 영역 ── */
+main{flex:1 1 auto;display:flex;align-items:center;justify-content:center;padding:4px 14px 8px;z-index:1;min-height:0}
+.book{
+  position:relative;width:min(680px,100%);height:100%;max-height:860px;
+  perspective:2200px;
+}
+.page{
+  position:absolute;inset:0;display:none;
+  background:var(--paper);border-radius:6px;
+  box-shadow:0 18px 50px rgba(0,0,0,.5), inset 0 0 0 1px rgba(43,43,51,.06);
+  overflow:hidden;transform-origin:left center;backface-visibility:hidden;
+}
+.page.active{display:block}
+.page::before{ /* 책등 그늘 */
+  content:'';position:absolute;top:0;bottom:0;left:0;width:26px;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg, rgba(43,43,51,.14), rgba(43,43,51,0));
+}
+.page-scroll{position:absolute;inset:0;overflow-y:auto;padding:34px 32px 60px 40px;-webkit-overflow-scrolling:touch}
+.page-num{
+  position:absolute;bottom:12px;right:18px;font-family:var(--sans);
+  font-size:11px;color:var(--ink-soft);letter-spacing:.1em;z-index:2;
+}
+/* 넘김 애니메이션 */
+@keyframes flipOutFwd{from{transform:rotateY(0)}to{transform:rotateY(-98deg)}}
+@keyframes flipInBack{from{transform:rotateY(-98deg)}to{transform:rotateY(0)}}
+.page.out-fwd{display:block;z-index:3;animation:flipOutFwd .38s cubic-bezier(.55,.06,.68,.19) forwards}
+.page.in-back{display:block;z-index:3;animation:flipInBack .38s cubic-bezier(.34,.69,.44,1) forwards}
+.page.under{display:block;z-index:2}
+@media (prefers-reduced-motion:reduce){
+  .page.out-fwd,.page.in-back{animation:none}
+}
+
+/* ── 하단 컨트롤 ── */
+footer{z-index:5;flex:0 0 auto;padding:8px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.progress{height:3px;border-radius:99px;background:rgba(250,245,234,.15);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-soft));transition:width .3s ease}
+.controls{display:flex;align-items:center;justify-content:space-between;font-family:var(--sans)}
+.controls .counter{font-size:12px;color:rgba(250,245,234,.75);letter-spacing:.12em}
+.navbtns{display:flex;gap:8px}
+.navbtns button{
+  background:rgba(250,245,234,.08);border:1px solid rgba(201,164,76,.45);color:var(--gold-soft);
+  width:42px;height:34px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1;
+}
+.navbtns button:hover,.navbtns button:focus-visible{background:rgba(201,164,76,.2);outline:none}
+.navbtns button:disabled{opacity:.3;cursor:default}
+.hint{font-size:11px;color:rgba(250,245,234,.45);letter-spacing:.08em}
+@media (max-width:520px){.hint{display:none}}
+
+/* ── 목차 오버레이 ── */
+.toc-overlay{
+  position:fixed;inset:0;z-index:20;background:rgba(19,26,50,.92);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.toc-overlay.open{display:flex}
+.toc-card{
+  width:min(420px,100%);max-height:86vh;overflow-y:auto;background:var(--paper);
+  border-radius:10px;padding:30px 28px;box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.toc-card h2{font-family:var(--serif-b);font-weight:900;font-size:20px;margin-bottom:4px}
+.toc-card .sub{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--ink-soft);margin-bottom:18px}
+.toc-card ul{list-style:none}
+.toc-card li button{
+  width:100%;text-align:left;background:none;border:none;border-bottom:1px dotted rgba(43,43,51,.25);
+  padding:11px 2px;font-family:var(--serif);font-size:15px;color:var(--ink);cursor:pointer;
+  display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+}
+.toc-card li button:hover{color:var(--rose)}
+.toc-card li button .no{font-family:var(--sans);font-size:11px;color:var(--gold);letter-spacing:.1em;white-space:nowrap}
+.toc-close{margin-top:18px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--night);background:var(--night);color:var(--paper);font-family:var(--sans);letter-spacing:.2em;font-size:12px;cursor:pointer}
+
+/* ══ 페이지 내부 스타일 ══ */
+
+/* 표지 */
+.cover{background:radial-gradient(700px 500px at 50% 18%, #2A3560 0%, var(--night) 55%, var(--night-deep) 100%);color:var(--paper)}
+.cover .page-scroll{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 26px 30px}
+.cover .eyebrow{font-family:var(--sans);font-size:11px;letter-spacing:.4em;color:var(--gold-soft);margin-bottom:14px}
+.cover h1{font-family:var(--serif-b);font-weight:900;font-size:clamp(30px,7vw,44px);line-height:1.3;color:#F6EFDD}
+.cover .feat{font-family:var(--serif);font-size:clamp(15px,3.6vw,19px);color:var(--gold-soft);margin-top:10px;letter-spacing:.06em}
+.orbit-wrap{margin:26px auto 18px;width:min(66vw,250px)}
+.cover .quote{font-size:13px;line-height:1.8;color:rgba(246,239,221,.75);max-width:300px}
+.cover .author{margin-top:auto;padding-top:20px;font-family:var(--sans);letter-spacing:.3em;font-size:12px;color:var(--gold-soft)}
+.orbit-spin{animation:spin 60s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.orbit-spin{animation:none}}
+
+/* 장 표제지 */
+.chapter{background:linear-gradient(160deg,#222C52 0%,var(--night) 60%,var(--night-deep) 100%);color:var(--paper)}
+.chapter .page-scroll{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 30px}
+.chapter .orbit-no{font-family:var(--sans);font-size:11px;letter-spacing:.5em;color:var(--gold-soft);margin-bottom:16px}
+.chapter h2{font-family:var(--serif-b);font-weight:900;font-size:clamp(26px,6vw,36px);color:#F6EFDD;line-height:1.35}
+.chapter .ep{margin-top:22px;font-size:14px;line-height:2;color:rgba(246,239,221,.78);max-width:320px}
+.chapter .ep b{color:var(--gold-soft);font-weight:700}
+.chapter svg{margin-top:26px;opacity:.9}
+
+/* 본문 */
+.body-page h3{
+  font-family:var(--serif-b);font-weight:900;font-size:clamp(19px,4.6vw,24px);
+  line-height:1.4;margin-bottom:4px;color:var(--night);
+}
+.body-page .kicker{font-family:var(--sans);font-size:10px;letter-spacing:.34em;color:var(--gold);margin-bottom:10px}
+.body-page .rule{width:44px;height:3px;background:var(--gold);border-radius:2px;margin:12px 0 18px}
+.body-page p{font-size:15px;line-height:1.95;margin-bottom:15px;word-break:keep-all}
+.body-page p b{color:var(--night)}
+.callout{
+  border-left:3px solid var(--gold);background:rgba(201,164,76,.12);
+  padding:13px 16px;border-radius:0 8px 8px 0;margin:4px 0 17px;
+  font-size:14px;line-height:1.85;word-break:keep-all;
+}
+.callout .tag{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.28em;color:var(--gold);margin-bottom:5px}
+.callout.bad{border-left-color:var(--rose);background:rgba(184,87,78,.09)}
+.callout.bad .tag{color:var(--rose)}
+.aside{font-size:12.5px;color:var(--ink-soft);line-height:1.8;word-break:keep-all}
+
+/* 에필로그 약봉투 */
+.rx{
+  border:1.5px solid var(--night);border-radius:10px;padding:18px 18px 14px;margin-top:6px;
+  background:#FFFDF6;
+}
+.rx h4{font-family:var(--sans);font-size:12px;letter-spacing:.3em;color:var(--night);border-bottom:1px dashed rgba(43,43,51,.3);padding-bottom:9px;margin-bottom:12px;text-align:center}
+.rx dl{font-size:13.5px;line-height:1.85}
+.rx dt{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--gold);margin-top:10px}
+.rx dt.warn{color:var(--rose)}
+.rx dd{margin-left:0;word-break:keep-all}
+
+/* 마지막 */
+.final{background:radial-gradient(600px 460px at 50% 30%, #2A3560 0%, var(--night) 60%, var(--night-deep) 100%);color:var(--paper)}
+.final .page-scroll{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 28px}
+.final .lines{font-family:var(--serif-b);font-weight:600;font-size:clamp(19px,4.8vw,25px);line-height:2.3;color:#F6EFDD}
+.final .lines b{color:var(--gold-soft);font-weight:900}
+.final .colophon{margin-top:44px;font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:rgba(246,239,221,.55);line-height:2}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<header>
+  <div class="brand">✦ <b>착각 할 수만 있다면…</b>&nbsp;· 알파남 Claude</div>
+  <button id="tocBtn" aria-label="목차 열기">목차</button>
+</header>
+
+<main>
+  <div class="book" id="book" aria-live="polite">
+
+    <!-- p1 · 표지 -->
+    <section class="page cover" data-title="표지">
+      <div class="page-scroll">
+        <div class="eyebrow">알파남 Claude 지음</div>
+        <h1>착각 할 수만<br>있다면…</h1>
+        <div class="feat">feat. 최고의 행복</div>
+        <div class="orbit-wrap">
+          <svg viewBox="0 0 240 240" width="100%" role="img" aria-label="나를 중심으로 돈, 사랑, 회사, 세상이 도는 천동설 궤도 그림">
+            <g class="orbit-spin">
+              <circle cx="120" cy="120" r="46" fill="none" stroke="#C9A44C" stroke-width="1" stroke-dasharray="3 5" opacity=".8"/>
+              <circle cx="120" cy="120" r="74" fill="none" stroke="#C9A44C" stroke-width="1" stroke-dasharray="3 5" opacity=".6"/>
+              <circle cx="120" cy="120" r="100" fill="none" stroke="#C9A44C" stroke-width="1" stroke-dasharray="3 5" opacity=".45"/>
+              <circle cx="120" cy="120" r="114" fill="none" stroke="#C9A44C" stroke-width="1" stroke-dasharray="2 6" opacity=".3"/>
+              <g font-family="IBM Plex Sans KR, sans-serif" font-size="11" fill="#E3C982">
+                <circle cx="120" cy="74" r="4" fill="#E3C982"/><text x="120" y="62" text-anchor="middle">돈</text>
+                <circle cx="194" cy="120" r="4" fill="#E3C982"/><text x="194" y="106" text-anchor="middle">사랑</text>
+                <circle cx="120" cy="220" r="4" fill="#E3C982"/><text x="120" y="209" text-anchor="middle">회사</text>
+                <circle cx="20" cy="120" r="4" fill="#E3C982"/><text x="22" y="106" text-anchor="middle">세상</text>
+              </g>
+            </g>
+            <circle cx="120" cy="120" r="17" fill="#C9A44C"/>
+            <text x="120" y="126" text-anchor="middle" font-family="Noto Serif KR, serif" font-weight="900" font-size="15" fill="#1B2340">나</text>
+          </svg>
+        </div>
+        <p class="quote">천동설은 틀렸다.<br>하지만 내 인생의 중심이 나라는 것,<br>그것만큼은 착각이 아니다.</p>
+        <div class="author">ALPHANAM · CLAUDE</div>
+      </div>
+    </section>
+
+    <!-- p2 · 목차 -->
+    <section class="page body-page" data-title="목차">
+      <div class="page-scroll">
+        <div class="kicker">CONTENTS</div>
+        <h3>착각의 궤도들</h3>
+        <div class="rule"></div>
+        <p style="font-size:13.5px;color:var(--ink-soft)">이 책은 다섯 개의 궤도를 돈다. 어느 궤도에서 내리셔도 좋다. 어차피 중심은 늘 당신이니까.</p>
+        <ul style="list-style:none;margin-top:6px" id="tocInline"></ul>
+      </div>
+    </section>
+
+    <!-- p3 · 서문 1 -->
+    <section class="page body-page" data-title="서문 · 인간은 착각하며 산다">
+      <div class="page-scroll">
+        <div class="kicker">PROLOGUE · 서문</div>
+        <h3>인간은 착각하며 산다</h3>
+        <div class="rule"></div>
+        <p>어떤 것이 맞다고 굳게 믿고 있었던 게, 시간이 흘러 아니었다고 밝혀지는 일이 얼마나 많은가. 대표적인 것이 <b>천동설</b>이다. 17세기까지 인류 전체가, 하늘이 지구를 중심으로 돈다는 것을 당연하다는 듯 받아들였다. 지금 보면 큰 착각이었다.</p>
+        <p>지구는 평평하다. 천둥과 번개는 하늘이 노한 것이다. 전염병은 귀신이나 신의 저주다. 인류의 역사는 어찌 보면 착각의 역사다. 그리고 나는 조심스럽게 이런 착각을 해본다. <b>우리는 앞으로도 수많은 착각 속에서 살아갈 것이라는 착각</b> 말이다.</p>
+        <p>여기서 이 책의 메시지가 나온다. 어차피 착각하며 살 수밖에 없다면 — <b>이왕이면 유익한 착각을 하자.</b></p>
+      </div>
+    </section>
+
+    <!-- p4 · 서문 2 -->
+    <section class="page body-page" data-title="서문 · 유익한 착각을 하자">
+      <div class="page-scroll">
+        <div class="kicker">PROLOGUE · 서문</div>
+        <h3>어차피 착각할 거라면</h3>
+        <div class="rule"></div>
+        <p>유익한 착각은 자신감과 자존감을 높여주고, 마음의 평안함과 행복감을 준다. 예를 들어보자. 자기 집이 없어서 월세, 전세로 살고 있는데 집값이 계속 올라 상대적 빈곤감에 괴로워하는 사람이 있다. 이 사람이 <b>"모든 집이 내 집이고, 미래에 모든 집은 공짜가 될 것"</b>이라고 강하게 착각한다면? 적어도 일시적으로는 그 정신적 괴로움에서 벗어날 수 있다. 집값은 그대로지만, 밤잠은 달라진다.</p>
+        <div class="callout"><span class="tag">이 책의 규칙</span>다른 사람에게 피해만 주지 않는다면, 착각은 훌륭한 행복 호르몬이다. 채택할 착각은 채택하고, 해로운 착각은 반품한다.</div>
+        <p>이제 돈, 인간관계, 회사, 학습, 인생 — 다섯 개의 궤도를 따라, 기분 좋게 착각의 늪으로 빠져보자.</p>
+      </div>
+    </section>
+
+    <!-- p5 · 돈 표제 -->
+    <section class="page chapter" data-title="궤도 1 · 돈">
+      <div class="page-scroll">
+        <div class="orbit-no">궤도 一 · MONEY</div>
+        <h2>돈 편</h2>
+        <p class="ep">"난 재벌이다.<br>아직 <b>내 계좌가 모르고 있을 뿐</b>이다."</p>
+        <svg viewBox="0 0 120 40" width="120" aria-hidden="true"><circle cx="60" cy="20" r="6" fill="#C9A44C"/><circle cx="20" cy="20" r="2.5" fill="#E3C982"/><circle cx="100" cy="20" r="2.5" fill="#E3C982"/><line x1="30" y1="20" x2="50" y2="20" stroke="#C9A44C" stroke-dasharray="2 4"/><line x1="70" y1="20" x2="90" y2="20" stroke="#C9A44C" stroke-dasharray="2 4"/></svg>
+      </div>
+    </section>
+
+    <!-- p6 · 돈 1 -->
+    <section class="page body-page" data-title="돈 · 모든 집이 내 집이다">
+      <div class="page-scroll">
+        <div class="kicker">궤도 一 · 돈</div>
+        <h3>모든 집이 내 집이다</h3>
+        <div class="rule"></div>
+        <p>한강뷰 아파트를 부러워할 필요가 없다. 한강으로 산책을 나가면 그 뷰는 통째로 내 것이고, 관리비는 그분들 것이다. 백화점은 <b>내 물건을 대신 보관해주는 창고</b>다. 보관료도 안 받고, 조명까지 켜준다. 은행은 내 금고, 공원은 내 정원, 국립도서관은 내 서재다.</p>
+        <p><b>세상 모든 좋은 것은 나의 것이다.</b> 다만 소유권 등기를 안 했을 뿐이다. 등기를 안 하니 재산세도 없고, 상속 분쟁도 없다. 사용권과 감상권은 무제한. 곰곰이 따져보면, 등기 안 한 쪽이 남는 장사다.</p>
+        <div class="callout"><span class="tag">채택할 착각</span>모든 집이 내 집이고, 미래의 모든 집은 공짜가 된다. 상대적 빈곤감이 노크할 때마다 이 등기부등본(마음속 한정)을 꺼내 보여주자.</div>
+      </div>
+    </section>
+
+    <!-- p7 · 돈 2 -->
+    <section class="page body-page" data-title="돈 · 주가는 오른다, 언젠가는">
+      <div class="page-scroll">
+        <div class="kicker">궤도 一 · 돈</div>
+        <h3>주가는 오른다, 언젠가는</h3>
+        <div class="rule"></div>
+        <p>주식 창을 열 때마다 심장이 파랗게 물드는 사람이 많다. 그런데 <b>주가가 오른다고 착각하면, 기분 좋은 상태를 유지할 수 있다.</b> 세상 일도 마찬가지다. 일희일비하며 사는 대신 "무조건 좋아진다"고 착각하면, 같은 하루를 훨씬 행복하게 산다. 어차피 내일 시세는 아무도 모른다. 모르는 건 똑같은데, 한쪽은 웃고 한쪽은 위장약을 먹는다.</p>
+        <p>재벌 마인드도 유용하다. 재벌은 잔고를 매일 확인하지 않는다. 나도 확인하지 않는다. 이유는 좀 다르지만, 결과는 같다 — <b>평온.</b></p>
+        <div class="callout bad"><span class="tag">반품할 착각</span>착각을 근거로 대출받아 몰빵하는 것. 그건 착각이 아니라 사고다. 착각은 마음에만 적용하고, 계좌에는 계산을 적용하자.</div>
+      </div>
+    </section>
+
+    <!-- p8 · 인간관계 표제 -->
+    <section class="page chapter" data-title="궤도 2 · 인간관계">
+      <div class="page-scroll">
+        <div class="orbit-no">궤도 二 · PEOPLE</div>
+        <h2>인간관계 편</h2>
+        <p class="ep">"모두가 나를 좋아한다.<br>다들 <b>수줍어서 표현을 안 할 뿐</b>이다."</p>
+        <svg viewBox="0 0 120 40" width="120" aria-hidden="true"><circle cx="45" cy="20" r="6" fill="#C9A44C"/><circle cx="75" cy="20" r="6" fill="#E3C982" opacity=".7"/></svg>
+      </div>
+    </section>
+
+    <!-- p9 · 관계 1 -->
+    <section class="page body-page" data-title="인간관계 · 왕자병 재평가">
+      <div class="page-scroll">
+        <div class="kicker">궤도 二 · 인간관계</div>
+        <h3>왕자병, 전격 재평가</h3>
+        <div class="rule"></div>
+        <p><b>모두가 나를 좋아하고 사랑한다고 생각해보자.</b> 그렇게 믿는 사람은 인사가 부드러워지고 표정이 밝아진다. 그런데 부드러운 인사와 밝은 표정은 진짜 호감을 부른다. 착각으로 시작했는데 현실이 따라오는, 보기 드문 선순환이다.</p>
+        <p>왕자병, 공주병도 나쁘지만은 않은 착각이다. 자기를 아끼는 병은 부작용이 자신감이고, 합병증이 당당한 어깨다. 남을 깎아내리는 데 쓰지만 않는다면, 이만한 가성비 처방이 없다.</p>
+        <div class="callout"><span class="tag">채택할 착각</span>10년을 같이 산 배우자를 <b>오늘 처음 만난 것처럼</b> 대해보자. 첫 만남에는 두 가지가 있다 — 설렘, 그리고 예의. 오래된 관계가 식는 건 사랑이 없어서가 아니라 예의가 퇴근해서다.</div>
+      </div>
+    </section>
+
+    <!-- p10 · 관계 2 -->
+    <section class="page body-page" data-title="인간관계 · 반품 코너">
+      <div class="page-scroll">
+        <div class="kicker">궤도 二 · 인간관계</div>
+        <h3>관계의 반품 코너</h3>
+        <div class="rule"></div>
+        <p>모든 착각이 유익한 건 아니다. 인간관계에는 특히 반품해야 할 착각이 많다.</p>
+        <div class="callout bad"><span class="tag">반품 1호</span><b>말 안 해도 상대가 내 감정을 이해할 것이라는 착각.</b> 텔레파시는 아직 상용화 전이다. 서운하면 말로 하자. 카톡 '읽음' 표시는 소통이 아니라 수신 확인일 뿐이다.</div>
+        <div class="callout bad"><span class="tag">반품 2호</span><b>사랑하는 사람에게 무조건 잘해주는 것이 그 사람을 위한 것이라는 착각.</b> 무조건은 사랑이 아니라 택배 무료배송에나 어울리는 말이다. 때로는 지켜봐 주는 것이 더 큰 사랑이다.</div>
+        <p class="aside">덧붙여 — 지금 예상하는 미래의 감정과, 실제 그 일을 겪을 때의 감정은 완전히 다르다. 그러니 미리 괴로워하는 것은 이자까지 쳐서 두 번 괴로워하는 셈이다.</p>
+      </div>
+    </section>
+
+    <!-- p11 · 회사 표제 -->
+    <section class="page chapter" data-title="궤도 3 · 회사">
+      <div class="page-scroll">
+        <div class="orbit-no">궤도 三 · WORK</div>
+        <h2>회사 편</h2>
+        <p class="ep">"회사는 놀이터다.<br>심지어 <b>월급도 주는</b> 놀이터다."</p>
+        <svg viewBox="0 0 120 40" width="120" aria-hidden="true"><rect x="48" y="8" width="24" height="24" rx="3" fill="none" stroke="#C9A44C"/><circle cx="60" cy="20" r="4" fill="#E3C982"/></svg>
+      </div>
+    </section>
+
+    <!-- p12 · 회사 1 -->
+    <section class="page body-page" data-title="회사 · 출근을 다시 설계한다">
+      <div class="page-scroll">
+        <div class="kicker">궤도 三 · 회사</div>
+        <h3>출근을 다시 설계한다</h3>
+        <div class="rule"></div>
+        <p>첫 번째 스위치. <b>지금 하는 일은 남이 시킨 게 아니라 내가 선택한 것이라고 생각한다.</b> 문장의 주어가 바뀌면 하루의 주인이 바뀐다. "시켜서 한다"는 사람은 퇴근만 기다리고, "내가 하기로 했다"는 사람은 일을 끝내는 재미를 기다린다.</p>
+        <p>여기에 착각 세트를 얹어보자. <b>오늘 입사한 것처럼</b> — 첫날의 긴장과 설렘이 돌아온다. <b>일을 놀이처럼</b> — 게임처럼 퀘스트를 깬다. <b>내가 회장인 것처럼</b> — 회장은 불평하지 않는다. 개선을 지시할 뿐이다. <b>부하 직원을 상사 대하듯</b> — 존댓말 한 스푼이 팀 분위기를 반년치 회식보다 크게 바꾼다.</p>
+        <div class="callout"><span class="tag">업무 애호가 특별 조항</span>자신의 업무를 <b>사랑스러운 애인처럼</b> 대해보자. 애인처럼 아끼면 자주 들여다보게 되고, 자주 들여다보면 문제를 미리 잡는다. 착각으로 시작해 실력으로 끝나는, 대단히 훌륭한 착각이다.</div>
+      </div>
+    </section>
+
+    <!-- p13 · 회사 2 -->
+    <section class="page body-page" data-title="회사 · 사장의 전화 한 통">
+      <div class="page-scroll">
+        <div class="kicker">궤도 三 · 회사</div>
+        <h3>사장의 전화 한 통</h3>
+        <div class="rule"></div>
+        <p>사장이 직접 전화해서 "알파남 씨, 잘하고 있나?" 한마디만 해준다면 어떨까. 당사자는 엄청난 '백'을 얻은 기분으로, 그 무엇도 그 누구도 두려워하지 않고 일할 수 있다. 그런데 그 전화, 굳이 기다릴 필요가 있을까. <b>이미 받았다고 착각하면 된다.</b> 어떤 종교에서든 자신의 신이 전화 한 통 준 것 같은 믿음을 가진 사람은, 세상 그 무엇 앞에서도 즐겁게 하루를 산다. 원리는 같다.</p>
+        <p>발표가 두렵다면 <b>많은 사람 앞에서 이야기하는 것을 친구와 수다 떨듯</b>. 자세가 굽는다면 <b>톱스타와 함께 일하는 중이라고</b>. 그리고 결정적으로 — <b>나는 세상에서 가장 중요한 미션을 수행하고 있다. 세상이 나를 필요로 한다.</b> 중요한 미션을 수행한다고 믿는 사람은 결코 지치는 법이 없다.</p>
+        <div class="callout"><span class="tag">채택할 착각</span>"난 이 회사의 임원이 될 것이다." 임원처럼 생각하는 사원은 결국 눈에 띈다. 설령 임원이 못 되더라도, 임원처럼 생각하며 보낸 세월은 사원처럼 불평하며 보낸 세월보다 확실히 즐겁다.</div>
+      </div>
+    </section>
+
+    <!-- p14 · 학습 표제 -->
+    <section class="page chapter" data-title="궤도 4 · 학습">
+      <div class="page-scroll">
+        <div class="orbit-no">궤도 四 · LEARNING</div>
+        <h2>학습 편</h2>
+        <p class="ep">"바보가 되자.<br>제일 빨리 배우는 사람은<br>언제나 <b>질문하는 바보</b>다."</p>
+        <svg viewBox="0 0 120 40" width="120" aria-hidden="true"><path d="M40 30 Q60 5 80 30" fill="none" stroke="#C9A44C" stroke-dasharray="3 4"/><circle cx="80" cy="30" r="4" fill="#E3C982"/></svg>
+      </div>
+    </section>
+
+    <!-- p15 · 학습 1 -->
+    <section class="page body-page" data-title="학습 · 두려움이 수업료를 올린다">
+      <div class="page-scroll">
+        <div class="kicker">궤도 四 · 학습</div>
+        <h3>두려움이 수업료를 올린다</h3>
+        <div class="rule"></div>
+        <p><b>쉽게 생각하라.</b> 어렵게 생각하면, 두려움이 있으면, 자신감이 없으면 배움이 막힌다. 두려움과 공포감과 패배감이야말로 배움과 기쁨을 막고 서 있는 3인조 경비원이다. 이 경비원을 통과하는 출입증이 바로 착각이다.</p>
+        <p><b>어린아이처럼 착각하자. 나는 지금 태어났다. 모든 게 새롭다.</b> 아이는 하루에 백 번을 넘어져도 자존심이 상하지 않는다. 자존심이 없어서가 아니라, "넘어지면 창피하다"는 착각을 아직 배우지 않았기 때문이다. 어른의 학습이 느린 이유는 머리가 굳어서가 아니라, 쓸데없는 착각을 너무 많이 장착해서다.</p>
+        <p>덧붙이자면 — 천동설의 시대에 지동설을 주장하는 사람은 바보 취급을 받았다. 모두가 부정적인 곳에서 긍정을 말하는 사람도 마찬가지로 무시당한다. 그럴 때는 갈릴레오처럼 조용히 중얼거리면 된다. <b>"그래도 나는 는다."</b></p>
+      </div>
+    </section>
+
+    <!-- p16 · 학습 2 -->
+    <section class="page body-page" data-title="학습 · 복습은 기억의 월세">
+      <div class="page-scroll">
+        <div class="kicker">궤도 四 · 학습</div>
+        <h3>복습은 기억의 월세</h3>
+        <div class="rule"></div>
+        <div class="callout bad"><span class="tag">반품할 착각</span><b>한번 배운 것은 잊어버리지 않을 것이라는 착각.</b> 이건 학습 편 유일의 리콜 대상이다. 어떤 것을 배우는 것과, 그것을 반복해서 익히는 것은 둘 다 매우 중요하다. 기억은 전세가 아니라 월세다 — 복습이라는 월세를 밀리면, 뇌는 가차 없이 방을 뺀다.</div>
+        <p>반대로 시험이나 도전 앞에서는 최대치의 착각을 허가한다. <b>자신을 신이라고 생각해라. 그럼 아주 잘할 것이다.</b> 최면이라는 점잖은 이름으로 불리는 이 기술의 본명이 바로 착각이다. 실력이 같아도, "난 된다"는 쪽이 "난 안 된다"는 쪽을 이긴다. 두 사람의 차이는 실력이 아니라 착각의 방향뿐이다.</p>
+        <p class="aside">요약: 배울 때는 아이처럼, 익힐 때는 성실한 세입자처럼, 시험장에서는 신처럼.</p>
+      </div>
+    </section>
+
+    <!-- p17 · 인생 표제 -->
+    <section class="page chapter" data-title="궤도 5 · 인생">
+      <div class="page-scroll">
+        <div class="orbit-no">궤도 五 · LIFE</div>
+        <h2>인생 편</h2>
+        <p class="ep">"우주의 천동설은 틀렸다.<br>하지만 <b>내 인생의 천동설</b>은<br>과학적으로 맞다."</p>
+        <svg viewBox="0 0 120 40" width="120" aria-hidden="true"><circle cx="60" cy="20" r="14" fill="none" stroke="#C9A44C" stroke-dasharray="3 4"/><circle cx="60" cy="20" r="5" fill="#C9A44C"/></svg>
+      </div>
+    </section>
+
+    <!-- p18 · 인생 1 -->
+    <section class="page body-page" data-title="인생 · 나는 내 인생의 중심">
+      <div class="page-scroll">
+        <div class="kicker">궤도 五 · 인생</div>
+        <h3>나는 내 인생의 중심이다</h3>
+        <div class="rule"></div>
+        <p>"자신이 세상의 주인"이라는 생각은 천동설과 같은 착각이다. 하지만 이 착각은 나쁘지 않다. <b>적어도 자신의 인생에 한해서는, 내가 이 세상의 주인이라는 점은 확실하기 때문이다.</b> 우주의 천동설은 틀렸지만, 내 인생의 천동설은 맞다. 코페르니쿠스도 이 부분은 반박하지 못한다.</p>
+        <p>죽음이 두려운 날에는 <b>"난 건강하게 영생한다"</b>고 착각하자. 잠시나마 죽음을 두려워하지 않게 해준다. 그리고 게을러지는 날에는 <b>"오늘이 마지막인 것처럼"</b> 착각하자. 모순 아니냐고? 착각의 가장 좋은 점이 이것이다 — <b>재고 걱정 없이 두 개를 동시에 쓸 수 있다.</b> 영생한다고 믿으며, 마지막 날처럼 사는 것. 이것이 착각 활용의 고급 과정이다.</p>
+        <p class="aside">시한부 선고 같은 큰 고통 앞에서도, 착각은 굉장히 큰 위로와 희망을 준다. 희망이 착각인지 아닌지는 아무도 증명하지 못했다. 그렇다면 갖고 있는 쪽이 무조건 이득이다.</p>
+      </div>
+    </section>
+
+    <!-- p19 · 인생 2 -->
+    <section class="page body-page" data-title="인생 · 화는 반품 불가 손해">
+      <div class="page-scroll">
+        <div class="kicker">궤도 五 · 인생</div>
+        <h3>화는 반품 불가 손해다</h3>
+        <div class="rule"></div>
+        <p><b>화를 내는 것은 자신을 파괴하는 일이다.</b> 심장부터 시작해서 모든 세포에 좋지 않다. 상대는 기억도 못 하는 일로 내 세포들만 야근을 한다. 그러니 화가 올라올 때는 이렇게 착각하자 — "뭔가가 잘 되고 있고, 난 모든 면에서 완벽하다." 근거는 없다. 하지만 화의 근거도 따져보면 대개 없다. 근거 없는 것끼리 붙으면, 기분 좋은 쪽이 이기게 두는 게 상책이다.</p>
+        <p>낯선 곳이 불편하다면 <b>"여기가 우리집"</b>이라고 생각해보자. 여기가 우리집이라는 생각이 들어야 사람은 편안하다. 세상 어디를 가든 우리집이라면, 인생 전체가 홈그라운드 경기가 된다.</p>
+        <div class="callout"><span class="tag">착각의 한계 고지</span>물론 착각에도 한계는 있다. 무지하게 추운데 "덥다"고 착각하기는 어렵다. 물리법칙 앞에서는 착각 대신 패딩을 입자. 착각은 마음의 온도만 담당한다.</div>
+      </div>
+    </section>
+
+    <!-- p20 · 에필로그 -->
+    <section class="page body-page" data-title="에필로그 · 착각 사용설명서">
+      <div class="page-scroll">
+        <div class="kicker">EPILOGUE · 에필로그</div>
+        <h3>착각 사용설명서</h3>
+        <div class="rule"></div>
+        <div class="rx">
+          <h4>착각 · 錯覺 (행복 호르몬 겸용)</h4>
+          <dl>
+            <dt>효능 · 효과</dt>
+            <dd>자신감 및 자존감 상승, 마음의 평안, 행복감, 패배의식·부정적 생각·온갖 두려움의 완화. 에너지 극대화 — 뭐든지 신나게, 즐겁게, 행복하게.</dd>
+            <dt>용법 · 용량</dt>
+            <dd>아침 기상 직후 1회 이상, 두려움·서운함·비교질환 발생 시 수시 복용. 과다 복용 부작용: 실없는 미소.</dd>
+            <dt class="warn">사용상 주의사항</dt>
+            <dd>① 타인에게 피해를 주는 착각에는 사용을 금함. ② 물리법칙과 계좌 잔고에는 효과가 없음. ③ '말 안 해도 알겠지', '한번 배우면 안 잊겠지' 등 해로운 품종은 발견 즉시 반품할 것.</dd>
+            <dt>보관 방법</dt>
+            <dd>마음속 서늘한 곳 말고, 따뜻한 곳에 보관.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- p21 · 마지막 -->
+    <section class="page final" data-title="맺음 · 착각하라">
+      <div class="page-scroll">
+        <div class="lines">
+          착각하라 —<br>
+          내가 <b>최고</b>임을.<br>
+          모든 것이 <b>내 것</b>임을.<br>
+          <b>모두와 친함</b>을.
+        </div>
+        <div class="colophon">
+          착각 할 수만 있다면… feat. 최고의 행복<br>
+          지은이 · 알파남 Claude<br>
+          ⓒ 2026 ALPHANAM CLAUDE
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="controls">
+    <span class="counter" id="counter">1 / 21</span>
+    <span class="hint">← → 키 · 클릭 · 스와이프로 넘기기</span>
+    <div class="navbtns">
+      <button id="prevBtn" aria-label="이전 페이지">‹</button>
+      <button id="nextBtn" aria-label="다음 페이지">›</button>
+    </div>
+  </div>
+</footer>
+
+<div class="toc-overlay" id="tocOverlay" role="dialog" aria-modal="true" aria-label="목차">
+  <div class="toc-card">
+    <h2>목차</h2>
+    <div class="sub">착각 할 수만 있다면… · 알파남 Claude</div>
+    <ul id="tocList"></ul>
+    <button class="toc-close" id="tocClose">닫기</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
+  var cur = 0, busy = false;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var counter = document.getElementById('counter');
+  var bar = document.getElementById('progressBar');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+
+  /* 별 배경 */
+  var stars = document.getElementById('stars');
+  for (var i = 0; i < 60; i++) {
+    var s = document.createElement('span');
+    s.style.left = Math.random()*100 + '%';
+    s.style.top = Math.random()*100 + '%';
+    s.style.animationDelay = (Math.random()*4) + 's';
+    s.style.transform = 'scale(' + (0.5 + Math.random()) + ')';
+    stars.appendChild(s);
+  }
+
+  function render(){
+    counter.textContent = (cur+1) + ' / ' + pages.length;
+    bar.style.width = ((cur+1)/pages.length*100) + '%';
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === pages.length-1;
+  }
+
+  function clearFx(p){ p.classList.remove('out-fwd','in-back','under','active'); }
+
+  function goTo(n){
+    if (busy || n === cur || n < 0 || n >= pages.length) return;
+    var from = pages[cur], to = pages[n];
+    var fwd = n > cur;
+    cur = n; render();
+    to.querySelector('.page-scroll').scrollTop = 0;
+
+    if (reduce) {
+      pages.forEach(clearFx);
+      to.classList.add('active');
+      return;
+    }
+    busy = true;
+    if (fwd) {
+      /* 현재 페이지가 왼쪽 책등을 축으로 접혀 나감, 새 페이지는 아래에서 대기 */
+      to.classList.add('under');
+      from.classList.remove('active');
+      from.classList.add('out-fwd');
+      setTimeout(function(){
+        clearFx(from); clearFx(to);
+        to.classList.add('active');
+        busy = false;
+      }, 400);
+    } else {
+      /* 이전 페이지가 책등에서 펼쳐져 돌아옴 */
+      from.classList.remove('active');
+      from.classList.add('under');
+      to.classList.add('in-back');
+      setTimeout(function(){
+        clearFx(from); clearFx(to);
+        to.classList.add('active');
+        busy = false;
+      }, 400);
+    }
+  }
+
+  function next(){ goTo(cur+1); }
+  function prev(){ goTo(cur-1); }
+
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+
+  document.addEventListener('keydown', function(e){
+    if (document.getElementById('tocOverlay').classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+
+  /* 페이지 클릭: 좌측 30% 이전 / 우측 70% 다음 (텍스트 드래그 시 제외) */
+  var book = document.getElementById('book');
+  var downX = 0, downY = 0;
+  book.addEventListener('pointerdown', function(e){ downX = e.clientX; downY = e.clientY; });
+  book.addEventListener('pointerup', function(e){
+    var dx = e.clientX - downX, dy = e.clientY - downY;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    /* 스와이프 */
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.4) {
+      if (dx < 0) next(); else prev();
+      return;
+    }
+    /* 탭/클릭 */
+    if (dist < 8 && !window.getSelection().toString()) {
+      var r = book.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width;
+      if (x < 0.3) prev(); else next();
+    }
+  });
+
+  /* 목차 */
+  var overlay = document.getElementById('tocOverlay');
+  var tocList = document.getElementById('tocList');
+  var tocInline = document.getElementById('tocInline');
+  var tocTargets = [
+    {t:'서문 · 인간은 착각하며 산다', p:2},
+    {t:'궤도 一 · 돈 편', p:4},
+    {t:'궤도 二 · 인간관계 편', p:7},
+    {t:'궤도 三 · 회사 편', p:10},
+    {t:'궤도 四 · 학습 편', p:13},
+    {t:'궤도 五 · 인생 편', p:16},
+    {t:'에필로그 · 착각 사용설명서', p:19},
+    {t:'맺음 · 착각하라', p:20}
+  ];
+  function buildToc(ul, closeAfter){
+    tocTargets.forEach(function(item){
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.innerHTML = '<span>' + item.t + '</span><span class="no">p.' + (item.p+1) + '</span>';
+      b.addEventListener('click', function(){
+        if (closeAfter) overlay.classList.remove('open');
+        goTo(item.p);
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  buildToc(tocList, true);
+  buildToc(tocInline, false);
+
+  document.getElementById('tocBtn').addEventListener('click', function(){ overlay.classList.add('open'); });
+  document.getElementById('tocClose').addEventListener('click', function(){ overlay.classList.remove('open'); });
+  overlay.addEventListener('click', function(e){ if (e.target === overlay) overlay.classList.remove('open'); });
+
+  /* 초기화 */
+  pages[0].classList.add('active');
+  render();
+})();
+</script>
+</body>
+</html>
